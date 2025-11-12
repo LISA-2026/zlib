@@ -28,55 +28,75 @@ int ZEXPORT uncompress2(Bytef *dest, uLongf *destLen, const Bytef *source,
                         uLong *sourceLen) {
     z_stream stream;
     int err;
-    const uInt max = (uInt)-1;
-    uLong len, left;
-    Byte buf[1];    /* for detection of incomplete stream when *destLen == 0 */
-
-    len = *sourceLen;
-    if (*destLen) {
-        left = *destLen;
-        *destLen = 0;
-    }
-    else {
-        left = 1;
-        dest = buf;
-    }
+    // const uInt max = (uInt)-1;
+    // uLong len, left;
+    // Byte buf[1];    /* for detection of incomplete stream when *destLen == 0 */
 
     stream.next_in = (z_const Bytef *)source;
-    stream.avail_in = 0;
+    stream.avail_in = (uInt)sourceLen;
+    /* Check for source > 64K on 16-bit machine: */
+    if ((uLong)stream.avail_in != sourceLen) return Z_BUF_ERROR;
+
+    stream.next_out = dest;
+    stream.avail_out = (uInt)*destLen;
+    if ((uLong)stream.avail_out != *destLen) return Z_BUF_ERROR;
+
+    len = *sourceLen;
+    // if (*destLen) {
+    //     left = *destLen;
+    //     *destLen = 0;
+    // }
+    // else {
+    //     left = 1;
+    //     dest = buf;
+    // }
+
+    // stream.next_in = (z_const Bytef *)source;
+    // stream.avail_in = 0;
     stream.zalloc = (alloc_func)0;
     stream.zfree = (free_func)0;
-    stream.opaque = (voidpf)0;
+    // stream.opaque = (voidpf)0;
 
     err = inflateInit(&stream);
     if (err != Z_OK) return err;
 
-    stream.next_out = dest;
-    stream.avail_out = 0;
+    err = inflate(&stream, Z_FINISH);
+    if (err != Z_STREAM_END) {
+        inflateEnd(&stream);
+        if (err == Z_NEED_DICT || (err == Z_BUF_ERROR && stream.avail_in == 0))
+            return Z_DATA_ERROR;
+        return err;
+    }
+    *destLen = stream.total_out;
 
-    do {
-        if (stream.avail_out == 0) {
-            stream.avail_out = left > (uLong)max ? max : (uInt)left;
-            left -= stream.avail_out;
-        }
-        if (stream.avail_in == 0) {
-            stream.avail_in = len > (uLong)max ? max : (uInt)len;
-            len -= stream.avail_in;
-        }
-        err = inflate(&stream, Z_NO_FLUSH);
-    } while (err == Z_OK);
+    
+    // stream.next_out = dest;
+    // stream.avail_out = 0;
 
-    *sourceLen -= len + stream.avail_in;
-    if (dest != buf)
-        *destLen = stream.total_out;
-    else if (stream.total_out && err == Z_BUF_ERROR)
-        left = 1;
+    // do {
+    //     if (stream.avail_out == 0) {
+    //         stream.avail_out = left > (uLong)max ? max : (uInt)left;
+    //         left -= stream.avail_out;
+    //     }
+    //     if (stream.avail_in == 0) {
+    //         stream.avail_in = len > (uLong)max ? max : (uInt)len;
+    //         len -= stream.avail_in;
+    //     }
+    //     err = inflate(&stream, Z_NO_FLUSH);
+    // } while (err == Z_OK);
 
-    inflateEnd(&stream);
-    return err == Z_STREAM_END ? Z_OK :
-           err == Z_NEED_DICT ? Z_DATA_ERROR  :
-           err == Z_BUF_ERROR && left + stream.avail_out ? Z_DATA_ERROR :
-           err;
+    // *sourceLen -= len + stream.avail_in;
+    // if (dest != buf)
+    //     *destLen = stream.total_out;
+    // else if (stream.total_out && err == Z_BUF_ERROR)
+    //     left = 1;
+    err = inflateEnd(&stream);
+    return err;
+    // inflateEnd(&stream);
+    // return err == Z_STREAM_END ? Z_OK :
+    //        err == Z_NEED_DICT ? Z_DATA_ERROR  :
+    //        err == Z_BUF_ERROR && left + stream.avail_out ? Z_DATA_ERROR :
+    //        err;
 }
 
 int ZEXPORT uncompress(Bytef *dest, uLongf *destLen, const Bytef *source,
