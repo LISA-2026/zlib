@@ -37,7 +37,7 @@
  *  REFERENCES
  *
  *      Deutsch, L.P.,"DEFLATE Compressed Data Format Specification".
- *      Available in http://tools.ietf.org/html/rfc1951
+ *      Available in http:tools.ietf.org/html/rfc1951
  *
  *      A description of the Rabin and Karp algorithm is given in the book
  *         "Algorithms" by R. Sedgewick, Addison-Wesley, p252.
@@ -895,8 +895,6 @@ uLong ZEXPORT deflateBound(z_streamp strm, uLong sourceLen) {
 
     /* if not default parameters, return one of the conservative bounds */
     if (s->w_bits != 15 || s->hash_bits != 8 + 7)
-        // return (s->w_bits <= s->hash_bits && s->level ? fixedlen : storelen) +
-        //        wraplen;
         return (s->w_bits <= s->hash_bits ? fixedlen : storelen) + wraplen;
     /* default settings: return tight bound for that case -- ~0.03% overhead
        plus a small constant */
