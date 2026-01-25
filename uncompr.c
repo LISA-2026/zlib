@@ -28,8 +28,10 @@ int ZEXPORT uncompress2(Bytef *dest, uLongf *destLen, const Bytef *source,
                         uLong *sourceLen) {
     z_stream stream;
     int err;
- 
-
+    const uInt max = (uInt)-1;
+    Byte buf[1]; 
+    uLong len, left;
+     
     stream.next_in = (z_const Bytef *)source;
     stream.avail_in = (uInt)sourceLen;
     /* Check for source > 64K on 16-bit machine: */
